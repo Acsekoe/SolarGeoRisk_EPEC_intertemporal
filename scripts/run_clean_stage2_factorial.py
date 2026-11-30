@@ -58,11 +58,7 @@ EXPECTED_STAGE1_INPUT_SHA256 = (
     "F426E480A20565286F6CD6678A5EEC0DE6E7376382826983E7FC3D39C2DEA5E0"
 )
 DEFAULT_INPUT = (
-    ROOT
-    / "_MOVE"
-    / "demand_calibration"
-    / "correction_20260915_131409"
-    / "input_data_intertemporal_corrected_20260915_131409.xlsx"
+    ROOT / "inputs" / "input_data_intertemporal_corrected_20260915_131409.xlsx"
 )
 DEFAULT_STAGE1_ROOT = ROOT / "outputs" / "new_equilibria" / "penalized_profiles"
 
@@ -183,7 +179,6 @@ def branch_specification(
         "alpha": alpha,
         "objective_mode": OBJECTIVE_MODE,
         "subtract_mu_offer_from_producer_margin": False,
-        "economic_quadratic_penalties": 0.0,
         "algorithmic_proximal_penalties": 0.0,
         "move_cap": None,
         "gain_filter": None,
@@ -260,17 +255,12 @@ def assert_clean_objective(data: Any) -> None:
         "c_pen_p",
         "c_pen_a",
         "c_pen_dk",
-        "c_quad_q",
-        "c_quad_p",
-        "c_quad_a",
     )
     nonzero = {name: settings.get(name) for name in expected_zero if float(settings.get(name, 0.0)) != 0.0}
     if settings.get("objective_mode") != OBJECTIVE_MODE:
         raise RuntimeError(f"Unexpected objective mode: {settings.get('objective_mode')!r}")
     if bool(settings.get("subtract_mu_offer_from_producer_margin", True)):
         raise RuntimeError("Clean objective still subtracts mu_offer from the producer margin")
-    if bool(settings.get("economic_quadratic_penalties_enabled", True)):
-        raise RuntimeError("Clean objective still enables economic quadratic penalties")
     if bool(settings.get("algorithmic_proximal_penalties_enabled", True)):
         raise RuntimeError("Clean objective still enables algorithmic proximal penalties")
     if nonzero:
@@ -491,7 +481,6 @@ def audit_profile(
         "maxiter": maxiter,
         "objective_mode": OBJECTIVE_MODE,
         "subtract_mu_offer_from_producer_margin": False,
-        "economic_quadratic_penalties": 0.0,
         "algorithmic_proximal_penalties": 0.0,
         "relative_gain_tolerance": tolerance,
         "reference_market_diagnostics": market_diagnostics,
@@ -612,7 +601,6 @@ def run_branch(task: dict[str, Any]) -> dict[str, Any]:
                     "input_sha256": sha256(Path(task["input_path"])),
                     "objective_mode": OBJECTIVE_MODE,
                     "subtract_mu_offer_from_producer_margin": False,
-                    "economic_quadratic_penalties": 0.0,
                     "algorithmic_proximal_penalties": 0.0,
                     "terminal_salvage_fraction": float(
                         task["terminal_salvage_fraction"]
@@ -823,7 +811,6 @@ def run_branch(task: dict[str, Any]) -> dict[str, Any]:
                         "alpha": float(task["alpha"]),
                         "objective_mode": OBJECTIVE_MODE,
                         "subtract_mu_offer_from_producer_margin": False,
-                        "economic_quadratic_penalties": 0.0,
                         "algorithmic_proximal_penalties": 0.0,
                         "move_cap": None,
                         "gain_filter": None,
@@ -930,7 +917,6 @@ def run_branch(task: dict[str, Any]) -> dict[str, Any]:
             "input_sha256": sha256(Path(task["input_path"])),
             "objective_mode": OBJECTIVE_MODE,
             "subtract_mu_offer_from_producer_margin": False,
-            "economic_quadratic_penalties": 0.0,
             "algorithmic_proximal_penalties": 0.0,
             "terminal_salvage_fraction": float(task["terminal_salvage_fraction"]),
             "alpha": float(task["alpha"]),
@@ -1018,8 +1004,6 @@ def validate_sources(
             f"replay_error={metadata['maximum_replay_error']:.3g} "
             f"objective={data.settings['objective_mode']} "
             f"subtract_mu={data.settings['subtract_mu_offer_from_producer_margin']} "
-            f"c_quad={data.settings['c_quad_q']}/{data.settings['c_quad_p']}/"
-            f"{data.settings['c_quad_a']} "
             f"c_pen={data.settings['c_pen_q']}/{data.settings['c_pen_p']}/"
             f"{data.settings['c_pen_a']}/{data.settings['c_pen_dk']} "
             f"market_stationarity={float(market_diagnostics['max_positive_flow_stationarity']):.3g}",
@@ -1215,7 +1199,6 @@ def main() -> None:
     protocol = {
         "objective_mode": OBJECTIVE_MODE,
         "subtract_mu_offer_from_producer_margin": False,
-        "economic_quadratic_penalties": 0.0,
         "algorithmic_proximal_penalties": 0.0,
         "terminal_salvage_fraction": args.terminal_salvage_fraction,
         "terminal_capacity_state_only": True,

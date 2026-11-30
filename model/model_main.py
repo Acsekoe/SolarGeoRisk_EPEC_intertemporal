@@ -185,11 +185,6 @@ def _sanity_check_data(data: ModelData) -> None:
     if bad_ci:
         raise ValueError(f"All c_inv must be >= 0. Invalid regions: {bad_ci}")
 
-    kappa_map = getattr(data, "kappa_Q", None) or {}
-    bad_kappa = sorted([r for r in kappa_map if float(kappa_map[r]) < 0.0])
-    if bad_kappa:
-        raise ValueError(f"All kappa_Q must be >= 0. Invalid regions: {bad_kappa}")
-
 
 def _true_demand_intercept(data: ModelData, region: str, tp: str) -> float:
     if data.a_dem_t is not None:
@@ -627,11 +622,7 @@ def build_model(data: ModelData, working_directory: str | None = None) -> ModelC
     c_pen_p  = Parameter(m, "c_pen_p_scalar",  records=float(settings.get("c_pen_p",  0.0)))
     c_pen_a  = Parameter(m, "c_pen_a_scalar",  records=float(settings.get("c_pen_a",  0.0)))
     c_pen_dk = Parameter(m, "c_pen_dk_scalar", records=float(settings.get("c_pen_dk", 0.0)))
-    
-    # Economic quadratic penalties (convex costs / disutility)
-    c_quad_q = gp.Number(float(settings.get("c_quad_q", 0.0)))
-    c_quad_p = gp.Number(float(settings.get("c_quad_p", 0.0)))
-    c_quad_a = gp.Number(float(settings.get("c_quad_a", 0.0)))
+
     subtract_mu_offer_from_producer_margin = bool(
         settings.get("subtract_mu_offer_from_producer_margin", True)
     )
@@ -1019,37 +1010,6 @@ def build_model(data: ModelData, working_directory: str | None = None) -> ModelC
         )
 
         # ---- Penalties (replicated per period) ----
-        # Economic quadratic penalty: penalise deviation from full capacity
-        pen_quad_q = Sum(
-            T_op,
-            -gp.Number(0.5)
-            * beta_p[T_op]
-            * ytn_p[T_op]
-            * c_quad_q
-            * (Q_offer[r, T_op] - Kcap[r, T_op])
-            * (Q_offer[r, T_op] - Kcap[r, T_op]),
-        )
-
-        # Penalise markup above manufacturing cost (overpricing penalty)
-        pen_quad_p = Sum(
-            T_op,
-            -gp.Number(0.5) * beta_p[T_op] * ytn_p[T_op] * c_quad_p * Sum(
-                j,
-                (p_offer[r, j, T_op] - c_man_t_p[r, T_op])
-                * (p_offer[r, j, T_op] - c_man_t_p[r, T_op]),
-            ),
-        )
-
-        pen_quad_a = Sum(
-            T_op,
-            -gp.Number(0.5)
-            * beta_p[T_op]
-            * ytn_p[T_op]
-            * c_quad_a
-            * (a_dem_t_p[r, T_op] - a_bid[r, T_op])
-            * (a_dem_t_p[r, T_op] - a_bid[r, T_op]),
-        )
-
         # Algorithmic proximal penalties (solver stabilization)
         pen_prox_poffer = Sum(
             T_op,
@@ -1092,9 +1052,6 @@ def build_model(data: ModelData, working_directory: str | None = None) -> ModelC
             + capacity_cost_t
             + capacity_policy_t
             + terminal_salvage_credit
-            + pen_quad_q
-            + pen_quad_p
-            + pen_quad_a
             + pen_prox_poffer
             + pen_prox_q
             + pen_prox_dk

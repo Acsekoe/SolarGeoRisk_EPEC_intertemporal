@@ -50,7 +50,7 @@ OBJECTIVE_MODES = (
 
 @dataclass(frozen=True)
 class RunConfig:
-    excel_path: str = os.path.join(PROJECT_ROOT, "inputs", "input_data_intertemporal.xlsx")
+    excel_path: str = os.path.join(PROJECT_ROOT, "inputs", "input_data_intertemporal_corrected_20260915_131409.xlsx")
     out_dir: str = os.path.join(PROJECT_ROOT, "outputs")
     plots_dir: str = os.path.join(PROJECT_ROOT, "plots")
 
@@ -86,7 +86,7 @@ class RunConfig:
 
     # Objective variants used for comparison runs. The default preserves the
     # historical formulation. The alternative removes the -mu_offer producer
-    # term as well as all economic-quadratic and algorithmic-proximal penalties.
+    # term as well as the algorithmic-proximal penalties.
     objective_mode: str = OBJECTIVE_MODE_WITH_MU_AND_PENALTIES
 
     knitro_outlev: int | None = None
@@ -112,12 +112,6 @@ class RunConfig:
     c_pen_a_final: float | None = 2.0
     c_pen_dk_final: float | None = 2.0
     c_pen_ramp_iters: int = 10
-
-    # Economic quadratic penalties: -0.5 * c_quad * X^2
-    # Represents convex costs or disutility.
-    c_quad_q: float = 0.1  # For Q_offer (production cost)
-    c_quad_p: float = 0.1  # For p_offer (offer deviation)
-    c_quad_a: float = 0.1  # For a_bid (demand withholding cost)
 
     # Capacity-policy incentives (objective terms).
     # terminal_salvage_fraction credits terminal installed capacity once, at the
@@ -188,9 +182,6 @@ def _effective_run_config(cfg: RunConfig) -> RunConfig:
         c_pen_p_final=None,
         c_pen_a_final=None,
         c_pen_dk_final=None,
-        c_quad_q=0.0,
-        c_quad_p=0.0,
-        c_quad_a=0.0,
     )
 
 
@@ -337,17 +328,9 @@ def _apply_data_overrides(data, cfg: RunConfig) -> None:
     data.settings["c_pen_p"]   = float(cfg.c_pen_p)
     data.settings["c_pen_a"]   = float(cfg.c_pen_a)
     data.settings["c_pen_dk"]  = float(cfg.c_pen_dk)
-    
-    # Economic quadratic scalars
-    data.settings["c_quad_q"]  = float(cfg.c_quad_q)
-    data.settings["c_quad_p"]  = float(cfg.c_quad_p)
-    data.settings["c_quad_a"]  = float(cfg.c_quad_a)
 
     data.settings["objective_mode"] = cfg.objective_mode
     data.settings["subtract_mu_offer_from_producer_margin"] = (
-        cfg.objective_mode == OBJECTIVE_MODE_WITH_MU_AND_PENALTIES
-    )
-    data.settings["economic_quadratic_penalties_enabled"] = (
         cfg.objective_mode == OBJECTIVE_MODE_WITH_MU_AND_PENALTIES
     )
     data.settings["algorithmic_proximal_penalties_enabled"] = (
@@ -757,9 +740,6 @@ def run(cfg: RunConfig) -> str:
                 "c_pen_a_final":         None if cfg.c_pen_a_final is None else float(cfg.c_pen_a_final),
                 "c_pen_dk_final":        None if cfg.c_pen_dk_final is None else float(cfg.c_pen_dk_final),
                 "c_pen_ramp_iters":      int(cfg.c_pen_ramp_iters),
-                "c_quad_q":              float(cfg.c_quad_q),
-                "c_quad_p":              float(cfg.c_quad_p),
-                "c_quad_a":              float(cfg.c_quad_a),
                 "cap_keep_reward":       float(cfg.cap_keep_reward),
                 "capex_subsidy":         float(cfg.capex_subsidy),
                 "terminal_salvage_fraction": float(cfg.terminal_salvage_fraction),

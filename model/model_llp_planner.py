@@ -513,7 +513,7 @@ def validate_llp_solution(state: Dict[str, object], data: ModelData) -> List[str
 if __name__ == "__main__":
     script_dir = os.path.dirname(os.path.abspath(__file__))
     default_input_path = os.path.normpath(
-        os.path.join(script_dir, "..", "inputs", "input_data_intertemporal.xlsx")
+        os.path.join(script_dir, "..", "inputs", "input_data_intertemporal_corrected_20260915_131409.xlsx")
     )
     parser = argparse.ArgumentParser(description="Solve the intertemporal LLP planner.")
     parser.add_argument("--input", default=default_input_path, help="Input workbook path")
