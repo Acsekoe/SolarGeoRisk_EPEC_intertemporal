@@ -623,10 +623,6 @@ def build_model(data: ModelData, working_directory: str | None = None) -> ModelC
     c_pen_a  = Parameter(m, "c_pen_a_scalar",  records=float(settings.get("c_pen_a",  0.0)))
     c_pen_dk = Parameter(m, "c_pen_dk_scalar", records=float(settings.get("c_pen_dk", 0.0)))
 
-    subtract_mu_offer_from_producer_margin = bool(
-        settings.get("subtract_mu_offer_from_producer_margin", True)
-    )
-
     # Capacity-policy incentives (all optional; default off).
     # Positive cap_keep_reward and capex_subsidy encourage retaining/expanding capacity.
     # Positive terminal_salvage_fraction values the installed stock once, at the
@@ -964,17 +960,11 @@ def build_model(data: ModelData, working_directory: str | None = None) -> ModelC
             ),
         )
 
-        # Producer term. The historical mode subtracts mu_offer; the comparison
-        # mode omits that subtraction and retains the full market-price margin.
+        # Producer term: market-price margin on every cleared trade flow.
         producer_term_t = Sum(
             [j, T_op],
             beta_p[T_op] * ytn_p[T_op] * (
                 lam_var[j, T_op]
-                - (
-                    mu_offer[r, T_op]
-                    if subtract_mu_offer_from_producer_margin
-                    else z
-                )
                 - c_man_t_p[r, T_op]
                 - c_ship[r, j]
             ) * x[r, j, T_op],

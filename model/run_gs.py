@@ -39,11 +39,11 @@ PROJECT_ROOT = os.path.dirname(SCRIPTS_DIR)
 # Every strategic player must appear exactly once (case-insensitive).
 PLAYER_ORDER: List[str] = ["eu", "us", "af", "row", "apac", "ch"] 
 
-OBJECTIVE_MODE_WITH_MU_AND_PENALTIES = "with-mu-and-penalties"
-OBJECTIVE_MODE_WITHOUT_MU_AND_PENALTIES = "without-mu-and-penalties"
+OBJECTIVE_MODE_PENALIZED = "penalized"
+OBJECTIVE_MODE_UNPENALIZED = "unpenalized"
 OBJECTIVE_MODES = (
-    OBJECTIVE_MODE_WITH_MU_AND_PENALTIES,
-    OBJECTIVE_MODE_WITHOUT_MU_AND_PENALTIES,
+    OBJECTIVE_MODE_PENALIZED,
+    OBJECTIVE_MODE_UNPENALIZED,
 )
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -84,10 +84,9 @@ class RunConfig:
 
     keep_workdir: bool = False
 
-    # Objective variants used for comparison runs. The default preserves the
-    # historical formulation. The alternative removes the -mu_offer producer
-    # term as well as the algorithmic-proximal penalties.
-    objective_mode: str = OBJECTIVE_MODE_WITH_MU_AND_PENALTIES
+    # "penalized" (Stage 1) adds the algorithmic-proximal penalties below to
+    # each player's objective; "unpenalized" (Stage 2) sets them all to zero.
+    objective_mode: str = OBJECTIVE_MODE_PENALIZED
 
     knitro_outlev: int | None = None
     knitro_maxit: int | None = None
@@ -165,7 +164,7 @@ def _effective_run_config(cfg: RunConfig) -> RunConfig:
             f"Unsupported objective_mode '{cfg.objective_mode}'. "
             f"Choose one of: {', '.join(OBJECTIVE_MODES)}."
         )
-    if mode == OBJECTIVE_MODE_WITH_MU_AND_PENALTIES:
+    if mode == OBJECTIVE_MODE_PENALIZED:
         return cfg if cfg.objective_mode == mode else replace(cfg, objective_mode=mode)
     return replace(
         cfg,
@@ -330,11 +329,8 @@ def _apply_data_overrides(data, cfg: RunConfig) -> None:
     data.settings["c_pen_dk"]  = float(cfg.c_pen_dk)
 
     data.settings["objective_mode"] = cfg.objective_mode
-    data.settings["subtract_mu_offer_from_producer_margin"] = (
-        cfg.objective_mode == OBJECTIVE_MODE_WITH_MU_AND_PENALTIES
-    )
     data.settings["algorithmic_proximal_penalties_enabled"] = (
-        cfg.objective_mode == OBJECTIVE_MODE_WITH_MU_AND_PENALTIES
+        cfg.objective_mode == OBJECTIVE_MODE_PENALIZED
     )
 
     # Capacity-policy incentives
@@ -692,9 +688,6 @@ def run(cfg: RunConfig) -> str:
                 # --- Algorithm ---
                 "method":                method,
                 "objective_mode":        cfg.objective_mode,
-                "subtract_mu_offer_from_producer_margin": bool(
-                    data.settings.get("subtract_mu_offer_from_producer_margin", True)
-                ),
                 "iters":                 iters,
                 "omega":                 omega,
                 "adaptive_omega":        bool(cfg.adaptive_omega),
@@ -786,10 +779,10 @@ def main() -> None:
     parser.add_argument(
         "--objective-mode",
         choices=OBJECTIVE_MODES,
-        default=OBJECTIVE_MODE_WITH_MU_AND_PENALTIES,
+        default=OBJECTIVE_MODE_PENALIZED,
         help=(
-            "Use the historical objective with -mu_offer and penalty terms, "
-            "or remove both for the comparison run."
+            "Include the algorithmic proximal penalties (Stage 1) "
+            "or set them to zero (Stage 2)."
         ),
     )
     args = parser.parse_args()

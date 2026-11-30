@@ -53,7 +53,7 @@ from scripts.search_nested_equilibrium import _deserialize_state, _sync_quantity
 
 
 PARAMS_SHEET = "params_region_new"
-OBJECTIVE_MODE = run_gs.OBJECTIVE_MODE_WITHOUT_MU_AND_PENALTIES
+OBJECTIVE_MODE = run_gs.OBJECTIVE_MODE_UNPENALIZED
 EXPECTED_STAGE1_INPUT_SHA256 = (
     "F426E480A20565286F6CD6678A5EEC0DE6E7376382826983E7FC3D39C2DEA5E0"
 )
@@ -178,7 +178,6 @@ def branch_specification(
         ),
         "alpha": alpha,
         "objective_mode": OBJECTIVE_MODE,
-        "subtract_mu_offer_from_producer_margin": False,
         "algorithmic_proximal_penalties": 0.0,
         "move_cap": None,
         "gain_filter": None,
@@ -259,8 +258,6 @@ def assert_clean_objective(data: Any) -> None:
     nonzero = {name: settings.get(name) for name in expected_zero if float(settings.get(name, 0.0)) != 0.0}
     if settings.get("objective_mode") != OBJECTIVE_MODE:
         raise RuntimeError(f"Unexpected objective mode: {settings.get('objective_mode')!r}")
-    if bool(settings.get("subtract_mu_offer_from_producer_margin", True)):
-        raise RuntimeError("Clean objective still subtracts mu_offer from the producer margin")
     if bool(settings.get("algorithmic_proximal_penalties_enabled", True)):
         raise RuntimeError("Clean objective still enables algorithmic proximal penalties")
     if nonzero:
@@ -480,7 +477,6 @@ def audit_profile(
         "starts_per_best_response": 1,
         "maxiter": maxiter,
         "objective_mode": OBJECTIVE_MODE,
-        "subtract_mu_offer_from_producer_margin": False,
         "algorithmic_proximal_penalties": 0.0,
         "relative_gain_tolerance": tolerance,
         "reference_market_diagnostics": market_diagnostics,
@@ -600,7 +596,6 @@ def run_branch(task: dict[str, Any]) -> dict[str, Any]:
                     "input": relative(Path(task["input_path"])),
                     "input_sha256": sha256(Path(task["input_path"])),
                     "objective_mode": OBJECTIVE_MODE,
-                    "subtract_mu_offer_from_producer_margin": False,
                     "algorithmic_proximal_penalties": 0.0,
                     "terminal_salvage_fraction": float(
                         task["terminal_salvage_fraction"]
@@ -810,7 +805,6 @@ def run_branch(task: dict[str, Any]) -> dict[str, Any]:
                         "player_order": order,
                         "alpha": float(task["alpha"]),
                         "objective_mode": OBJECTIVE_MODE,
-                        "subtract_mu_offer_from_producer_margin": False,
                         "algorithmic_proximal_penalties": 0.0,
                         "move_cap": None,
                         "gain_filter": None,
@@ -916,7 +910,6 @@ def run_branch(task: dict[str, Any]) -> dict[str, Any]:
             "input": relative(Path(task["input_path"])),
             "input_sha256": sha256(Path(task["input_path"])),
             "objective_mode": OBJECTIVE_MODE,
-            "subtract_mu_offer_from_producer_margin": False,
             "algorithmic_proximal_penalties": 0.0,
             "terminal_salvage_fraction": float(task["terminal_salvage_fraction"]),
             "alpha": float(task["alpha"]),
@@ -1003,7 +996,6 @@ def validate_sources(
             f"[VALIDATE] {sequence}: global_sweep={metadata['source_global_sweep']} "
             f"replay_error={metadata['maximum_replay_error']:.3g} "
             f"objective={data.settings['objective_mode']} "
-            f"subtract_mu={data.settings['subtract_mu_offer_from_producer_margin']} "
             f"c_pen={data.settings['c_pen_q']}/{data.settings['c_pen_p']}/"
             f"{data.settings['c_pen_a']}/{data.settings['c_pen_dk']} "
             f"market_stationarity={float(market_diagnostics['max_positive_flow_stationarity']):.3g}",
@@ -1198,7 +1190,6 @@ def main() -> None:
 
     protocol = {
         "objective_mode": OBJECTIVE_MODE,
-        "subtract_mu_offer_from_producer_margin": False,
         "algorithmic_proximal_penalties": 0.0,
         "terminal_salvage_fraction": args.terminal_salvage_fraction,
         "terminal_capacity_state_only": True,

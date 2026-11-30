@@ -31,32 +31,8 @@ def nested_economic_objective(
     market_state: dict[str, dict],
     player: str,
 ) -> float:
-    """Evaluate welfare using the model's KKT substitution for producer revenue."""
-    value = _economic_objective(data, candidate, market_state, player)
-    if not bool(
-        (data.settings or {}).get(
-            "subtract_mu_offer_from_producer_margin", True
-        )
-    ):
-        return value
-    for tp in mm._operating_times(data):
-        weight = float((data.beta_t or {}).get(tp, 1.0)) * float(
-            (data.years_to_next or {}).get(tp, 1.0)
-        )
-        mu = float(market_state["mu_offer"][(player, tp)])
-        for importer in data.regions:
-            key = (player, importer, tp)
-            flow = float(market_state["x"][key])
-            original_margin = (
-                float(market_state["lam"][(importer, tp)])
-                - mu
-                - float(data.c_ship[(player, importer)])
-            )
-            substituted_margin = (
-                float(candidate["p_offer"][key]) + float(data.eps_x) * flow
-            )
-            value += weight * (substituted_margin - original_margin) * flow
-    return value
+    """Evaluate the player's welfare objective at the cleared market."""
+    return _economic_objective(data, candidate, market_state, player)
 
 
 def solve_nested_market(
